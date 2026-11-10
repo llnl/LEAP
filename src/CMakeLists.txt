@@ -154,6 +154,16 @@ if(LEAP_HIP)
     get_hipified_list("${SRC_CPP}" SRC_CPP)
     get_hipified_list("${HEADER}" HEADER)
     get_hipified_list("${SRC_CU}" SRC_CU)
+    # The hipify scripts report native paths; on Windows their backslashes
+    # would make file(GLOB_RECURSE) below walk the whole drive.
+    foreach(_list SRC_CPP HEADER SRC_CU)
+        set(_paths "")
+        foreach(_path IN LISTS ${_list})
+            file(TO_CMAKE_PATH "${_path}" _path)
+            list(APPEND _paths "${_path}")
+        endforeach()
+        set(${_list} "${_paths}")
+    endforeach()
     set_source_files_properties(${SRC_CPP} ${SRC_CU} PROPERTIES LANGUAGE HIP)
 endif()
 
@@ -221,7 +231,6 @@ elseif (LEAP_HIP)
     target_compile_definitions(
         leapct PRIVATE
         __USE_GPU
-        __USE_NOTEX
         __INCLUDE_CUFFT
     )
     get_filename_component(_ROCM_ROOT "${hipfft_DIR}/../../.." ABSOLUTE)
@@ -229,10 +238,13 @@ elseif (LEAP_HIP)
       ${_ROCM_ROOT}/include
       ${_ROCM_ROOT}/include/hipfft
     )
+    # Every source is compiled as HIP, but OpenMP::OpenMP_CXX only covers CXX
+    # sources (and the host compiler's runtime), so use the HIP compiler's OpenMP.
+    target_compile_options(leapct PRIVATE $<$<COMPILE_LANGUAGE:HIP>:-fopenmp>)
+    target_link_options(leapct PRIVATE -fopenmp)
     target_link_libraries(leapct
       hip::host
       hip::hipfft
-      OpenMP::OpenMP_CXX
     )
 else ()
     target_compile_definitions(
@@ -242,6 +254,17 @@ else ()
     target_link_libraries(leapct
       OpenMP::OpenMP_CXX
     )
+endif()
+
+if (WIN32 AND LEAP_HIP)
+    # clang defines _WIN32 but not WIN32, and drops a dllimport that a
+    # definition contradicts instead of exporting it as MSVC does, so the
+    # headers need both macros for the C interface to be exported.
+    target_compile_definitions(leapct PRIVATE WIN32 PROJECTOR_EXPORTS)
+endif()
+
+if ((LEAP_CUDA OR LEAP_HIP) AND LEAP_USE_NOTEX)
+    target_compile_definitions(leapct PRIVATE __USE_NOTEX)
 endif()
 
 target_compile_options(leapct PRIVATE $<$<COMPILE_LANGUAGE:CUDA>:

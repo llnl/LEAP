@@ -1,6 +1,7 @@
 [build-system]
 requires = ["scikit-build-core>=1.0"]
-build-backend = "scikit_build_core.build"
+build-backend = "leap_build_backend"
+backend-path = ["scripts"]
 
 [project]
 name = "leapct"
