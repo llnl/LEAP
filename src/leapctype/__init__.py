@@ -9693,19 +9693,24 @@ class tomographicModels(xrayPhysics):
                     print('file sequence does not exist')
                     return None
                 
+        # Only look at the file names, because on Windows glob returns paths that
+        # can have other separators (/ or \) than the given file name
+        prefix = os.path.basename(baseFileName) + sequence_separator
+        def get_digits(filePath):
+            return int(os.path.basename(filePath)[len(prefix):-len(fileExt)])
+
         if fileRange is not None:
             # prune fileList
             fileList_pruned = []
             for i in range(len(fileList)):
-                digit = int(fileList[i].replace(baseFileName+sequence_separator,'').replace(fileExt,''))
+                digit = get_digits(fileList[i])
                 if fileRange[0] <= digit and digit <= fileRange[1]:
                     fileList_pruned.append(fileList[i])
             fileList = fileList_pruned
             
         justDigits = []
         for i in range(len(fileList)):
-            digitStr = fileList[i].replace(baseFileName+sequence_separator,'').replace(fileExt,'')
-            justDigits.append(int(digitStr))
+            justDigits.append(get_digits(fileList[i]))
         ind = np.argsort(justDigits)
         fileList = [fileList[i] for i in ind]
         return fileList
