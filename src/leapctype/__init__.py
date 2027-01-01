@@ -9402,7 +9402,7 @@ class tomographicModels(xrayPhysics):
                     return None
                 numCols = colRange[1]-colRange[0]+1
             
-            if x is not None:
+            if x is None:
                 x = np.zeros((numRows, numCols), dtype=np.float32)
             elif x.shape[0] != numRows or x.shape[1] != numCols:
                 return None
